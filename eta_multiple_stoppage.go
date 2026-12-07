@@ -23,6 +23,7 @@ type ETAMultipleStoppageRequest struct {
 	Stoppages   []ETAStoppage `json:"stoppages"`
 	Modes       []Mode        `json:"modes"`
 	TripId      string        `json:"trip_id"`
+	RideType    string        `json:"ride_type"`
 	Traceparent *string       `json:"Traceparent"`
 }
 
@@ -73,6 +74,15 @@ func (s *client) EtaMultiStoppage(ctx context.Context, request ETAMultipleStoppa
 
 	if err := ValidateTripID(request.TripId); err != nil {
 		return nil, err
+	}
+
+	request.RideType = "multi-stop-single-ride"
+	if len(request.Stoppages) > 5 {
+		request.RideType = "shuttle"
+	}
+
+	if reqJSON, err := json.Marshal(request); err == nil {
+		fmt.Printf("ETAMultipleStoppage Request: stoppages=%d body=%s\n", len(request.Stoppages), reqJSON)
 	}
 
 	body, err := s.request("etaMultipleStoppage", request)

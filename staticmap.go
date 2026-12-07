@@ -33,8 +33,6 @@ type StaticMapResponse struct {
 	DistanceMeters float64
 }
 
-// StaticMap renders the map image and also returns the total polyline distance.
-// request.Polyline is the raw (unencoded) polyline; Precision defaults to 6.
 func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*StaticMapResponse, error) {
 	if request.Polyline == "" {
 		return nil, ErrEmptyPolyline
@@ -58,8 +56,7 @@ func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*Stat
 	if err != nil {
 		return nil, err
 	}
-	distance := pointsDistance(points) // distance is measured on the original (unrounded) points
-	// polyline6 -> polyline5; any other precision is kept as is.
+	distance := pointsDistance(points)
 	if precision == defaultPolylinePrecision {
 		precision = 5
 		points = roundPoints(points, precision)
@@ -80,8 +77,6 @@ func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*Stat
 	}, nil
 }
 
-// PolylineDistance returns the total length in meters of an encoded polyline
-// (Google polyline algorithm) with the given coordinate precision.
 func PolylineDistance(polyline string, precision int) (float64, error) {
 	points, err := DecodePolyline(polyline, precision)
 	if err != nil {
@@ -91,7 +86,6 @@ func PolylineDistance(polyline string, precision int) (float64, error) {
 	return pointsDistance(points), nil
 }
 
-// pointsDistance returns the total length in meters of the path through points.
 func pointsDistance(points []Coordinate) float64 {
 	var total float64
 	for i := 1; i < len(points); i++ {
@@ -100,10 +94,9 @@ func pointsDistance(points []Coordinate) float64 {
 	return total
 }
 
-// DecodePolyline decodes an encoded polyline into coordinates.
 func DecodePolyline(polyline string, precision int) ([]Coordinate, error) {
 	factor := math.Pow10(precision)
-	points := make([]Coordinate, 0, len(polyline)/4) // decoded output; pre-sized (each point takes at least 2 bytes)
+	points := make([]Coordinate, 0, len(polyline)/4)
 	var lat, lon int64
 
 	for i := 0; i < len(polyline); {
@@ -124,20 +117,19 @@ func DecodePolyline(polyline string, precision int) ([]Coordinate, error) {
 	return points, nil
 }
 
-// decodePolylineValue reads one varint-encoded signed value starting at index i.
 func decodePolylineValue(s string, i int) (value int64, next int, ok bool) {
 	var result int64
 	var shift uint
 	for ; i < len(s); i++ {
 		c := s[i]
-		if c < 63 || c > 126 || shift >= 60 { // valid chars are '?'..'~'; 12 chunks (60 bits) is the max accepted
+		if c < 63 || c > 126 || shift >= 60 {
 			return 0, 0, false
 		}
 		b := int64(c) - 63
 		result |= (b & 0x1f) << shift
 		shift += 5
 		if b < 0x20 {
-			if result&1 != 0 { // lowest bit marks a negative number
+			if result&1 != 0 {
 				return ^(result >> 1), i + 1, true
 			}
 			return result >> 1, i + 1, true
@@ -146,7 +138,6 @@ func decodePolylineValue(s string, i int) (value int64, next int, ok bool) {
 	return 0, 0, false
 }
 
-// encodePolyline encodes coordinates into polyline bytes.
 func encodePolyline(points []Coordinate, precision int) []byte {
 	factor := math.Pow10(precision)
 	buf := make([]byte, 0, len(points)*8)
@@ -160,9 +151,8 @@ func encodePolyline(points []Coordinate, precision int) []byte {
 	return buf
 }
 
-// appendPolylineValue appends one signed value in polyline varint format.
 func appendPolylineValue(buf []byte, v int64) []byte {
-	v <<= 1 // zigzag: sign goes in the lowest bit
+	v <<= 1
 	if v < 0 {
 		v = ^v
 	}
@@ -172,8 +162,6 @@ func appendPolylineValue(buf []byte, v int64) []byte {
 	return append(buf, byte(v+63))
 }
 
-// roundPoints returns a new slice with every coordinate rounded to the given
-// precision (decimal places). The input slice is not modified.
 func roundPoints(points []Coordinate, precision int) []Coordinate {
 	factor := math.Pow10(precision)
 	rounded := make([]Coordinate, len(points))
@@ -186,7 +174,6 @@ func roundPoints(points []Coordinate, precision int) []Coordinate {
 	return rounded
 }
 
-// simplifyPolyline applies Ramer-Douglas-Peucker with a tolerance in meters.
 func simplifyPolyline(points []Coordinate, toleranceMeters float64) []Coordinate {
 	if len(points) < 3 {
 		return points
@@ -203,11 +190,9 @@ func simplifyPolyline(points []Coordinate, toleranceMeters float64) []Coordinate
 	}
 	left := simplifyPolyline(points[:index+1], toleranceMeters)
 	right := simplifyPolyline(points[index:], toleranceMeters)
-	return append(left[:len(left):len(left)], right[1:]...) // join, dropping duplicated split point; capped cap forces a copy
+	return append(left[:len(left):len(left)], right[1:]...)
 }
 
-// segmentDistanceMeters returns the distance from p to segment a-b, using a
-// local equirectangular projection around a.
 func segmentDistanceMeters(p, a, b Coordinate) float64 {
 	const rad = math.Pi / 180
 	k := math.Cos(a.Lat*rad) * earthRadiusMeters * rad
@@ -221,7 +206,6 @@ func segmentDistanceMeters(p, a, b Coordinate) float64 {
 	return math.Hypot(px-t*bx, py-t*by)
 }
 
-// haversineMeters returns the great-circle distance between two coordinates.
 func haversineMeters(a, b Coordinate) float64 {
 	const rad = math.Pi / 180
 	dLat := (b.Lat - a.Lat) * rad

@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	baseURL = "https://engine.mapnests.com"
+	baseURL = "https://uat-engine.mapnests.com"
 )
 
 func buildURLFromJSON(label, jsonStr string) (string, error) {
@@ -133,10 +133,11 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 			baseURL, num(data["FromLat"]), num(data["FromLon"]), num(data["ToLat"]), num(data["ToLon"])), nil
 
 	case "etaMultipleStoppage":
-		return fmt.Sprintf("%s/eta/api/v1/get-eta/details/multi-stoppage", baseURL), nil
+		rideType := url.QueryEscape(data["ride_type"].(string))
+		return fmt.Sprintf("%s/eta/api/v1/get-eta/details/multi-stoppage?ride_type=%s", baseURL, rideType), nil
 
 	case "etaWithMultiSourceMultiStopPoint":
-		return fmt.Sprintf("%s/routemap/api/v1/routes/eta-with-multi-source-multi-stoppoint", baseURL), nil
+		return fmt.Sprintf("%s/eta/api/v1/get-eta/details/multi-source-stoppoint", baseURL), nil
 
 	// Static Map APIs
 
@@ -148,14 +149,11 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 	}
 }
 
-// num formats a JSON number without trailing zeros or exponent.
 func num(v interface{}) string {
 	f, _ := v.(float64)
 	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
-// acceptLanguageParam returns "&acceptLanguage=<lang>" when the optional
-// AcceptedLanguage field is set, otherwise an empty string.
 func acceptLanguageParam(data map[string]interface{}) string {
 	if v, ok := data["AcceptedLanguage"].(string); ok && v != "" {
 		return "&acceptLanguage=" + url.QueryEscape(v)
@@ -163,8 +161,6 @@ func acceptLanguageParam(data map[string]interface{}) string {
 	return ""
 }
 
-// positiveNumParam returns "&<param>=<value>" when data[key] is a number
-// greater than 0, formatted with the given decimals, otherwise "".
 func positiveNumParam(data map[string]interface{}, key, param string, decimals int) string {
 	if v, ok := data[key].(float64); ok && v > 0 {
 		return "&" + param + "=" + strconv.FormatFloat(v, 'f', decimals, 64)
