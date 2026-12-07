@@ -13,7 +13,7 @@ type Client interface {
 	SearchByRadius(ctx context.Context, request SearchByRadiusRequest) (*SearchResponse, error)
 	DetailsByPlaceID(ctx context.Context, request DetailsByPlaceIDRequest) (*DetailsByPlaceIDResponse, error)
 	Geocode(ctx context.Context, request GeocodeRequest) (*GeocodeResponse, error)
-	
+
 	// Route APIs
 	DistanceMatrix(ctx context.Context, request DistanceMatrixRequest) (*DistanceMatrixResponse, error)
 	DistanceMatrixDetails(ctx context.Context, request DistanceMatrixDetailsRequest) (*DistanceMatrixDetailsResponse, error)
@@ -24,14 +24,14 @@ type Client interface {
 	MultiSourceRouteSummaryWithoutGeometry(ctx context.Context, request MultiSourceRouteSummaryRequest) (*MultiSourceRouteSummaryWithoutGeometryResponse, error)
 	PairwiseDistanceMatrix(ctx context.Context, request PairwiseDistanceMatrixRequest) (*PairwiseDistanceMatrixResponse, error)
 	MultiStopPointDetailsWithGeometry(ctx context.Context, request MultiStopPointDetailsWithGeometryRequest) (*MultiStopPointDetailsWithGeometryResponse, error)
-	
+
 	// ETA APIs
 	EtaWithoutGeometryByMode(ctx context.Context, request ETAByModeRequest) (*EtaWithoutGeometryByModeResponse, error)
 	EtaWithGeometryByMode(ctx context.Context, request ETAWithGeometryByModeRequest) (*EtaWithGeometryByModeResponse, error)
 	EtaWithoutStoppage(ctx context.Context, request ETAsRequest) (*ETAsResponse, error)
 	EtaMultiStoppage(ctx context.Context, request ETAMultipleStoppageRequest) (*ETAMultipleStoppageResponse, error)
 	EtaWithMultiSourceMultiStopPoint(ctx context.Context, request EtaWithMultiSourceMultiStopPointRequest) (*EtaWithMultiSourceMultiStopPointResponse, error)
-	
+
 	// Static Map APIs
 	StaticMap(ctx context.Context, request StaticMapRequest) (*StaticMapResponse, error)
 }
