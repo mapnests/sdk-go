@@ -31,9 +31,9 @@ var HTTPMethodMap = map[string]string{
 	"pairwiseDistanceMatrix":                 http.MethodPost,
 	"multiStopPointDetailsWithGeometry":      http.MethodPost,
 	"snapToRoad":                             http.MethodPost,
-	"etaWithoutGeometryByMode":               http.MethodPost, //ETA APIs
-	"etaWithGeometryByMode":                  http.MethodPost,
-	"etaWithoutStoppage":                     http.MethodPost,
+	"etaWithoutGeometryByMode":               http.MethodGet, //ETA APIs
+	"etaWithGeometryByMode":                  http.MethodGet,
+	"etaWithoutStoppage":                     http.MethodGet,
 	"etaMultipleStoppage":                    http.MethodPost,
 	"etaWithMultiSourceMultiStopPoint":       http.MethodPost,
 	"staticMap":                              http.MethodPost, //Static Map API

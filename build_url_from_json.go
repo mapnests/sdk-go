@@ -137,7 +137,7 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 		return fmt.Sprintf("%s/eta/api/v1/get-eta/details/multi-stoppage?ride_type=%s", baseURL, rideType), nil
 
 	case "etaWithMultiSourceMultiStopPoint":
-		return fmt.Sprintf("%s/eta/api/v1/routes/eta-with-multi-source-multi-stoppoint", baseURL), nil
+		return fmt.Sprintf("%s/eta/api/v1/get-eta/details/multi-source-stoppoint", baseURL), nil
 
 	// Static Map APIs
 
