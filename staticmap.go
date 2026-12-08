@@ -22,10 +22,9 @@ var (
 )
 
 type StaticMapRequest struct {
-	Polyline    string       `json:"polyline"`
-	Precision   string       `json:"precision"`
-	Markers     []Coordinate `json:"markers"`
-	Traceparent *string
+	Polyline  string       `json:"polyline"`
+	Precision string       `json:"precision"`
+	Markers   []Coordinate `json:"markers"`
 }
 
 type StaticMapResponse struct {

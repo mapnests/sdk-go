@@ -7,8 +7,8 @@ import (
 )
 
 type DetailsByPlaceIDRequest struct {
-	PlaceID    string
-	XRequestID *string
+	PlaceID     string
+	Traceparent *string
 }
 
 type PlaceDetail struct {
