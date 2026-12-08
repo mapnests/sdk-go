@@ -109,7 +109,7 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 		return fmt.Sprintf("%s/routemap/api/v1/routes/pairwise-distancematrix", baseURL), nil
 
 	case "multiStopPointDetailsWithGeometry":
-		return fmt.Sprintf("%s/routemap/api/v1/routes/multi-stoppoint-details-with-geometry", baseURL), nil
+		return fmt.Sprintf("%s/routemap/api/v1/routes/multi-stoppoints-details-with-geometry", baseURL), nil
 
 	// ETA APIs
 
@@ -142,7 +142,7 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 	// Static Map APIs
 
 	case "staticMap":
-		return fmt.Sprintf("%s/staticmap/api/v1/get-static-map", baseURL), nil
+		return fmt.Sprintf("%s/tile-engine/api/v2/staticmap", baseURL), nil
 
 	default:
 		return "", fmt.Errorf("unsupported label: %s", label)

@@ -65,9 +65,6 @@ func performSecureRequest(label string, apiKey string, origin string, timeoutMs 
 		"Content-Type": "application/json",
 	}
 
-	// Traceparent is optional: a missing value is silently ignored, while an
-	// empty or invalid one is warned about and the request proceeds without
-	// the traceparent header.
 	if tp := traceparentFromJSON(jsonRequest); tp != nil {
 		if *tp == "" {
 			log.Printf("sdk warning: [%s] empty Traceparent provided; sending request without traceparent header", label)
