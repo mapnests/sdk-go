@@ -111,6 +111,9 @@ func buildURLFromJSON(label, jsonStr string) (string, error) {
 	case "multiStopPointDetailsWithGeometry":
 		return fmt.Sprintf("%s/routemap/api/v1/routes/multi-stoppoints-details-with-geometry", baseURL), nil
 
+	case "matchPolyline":
+		return fmt.Sprintf("%s/routemap/api/v1/match/polyline", baseURL), nil
+
 	// ETA APIs
 
 	case "etaWithoutGeometryByMode":

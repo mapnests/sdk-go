@@ -41,6 +41,7 @@ A secure and efficient Go SDK for the **Mapnests Platform**, enabling powerful g
   * [Detailed Search By PlaceId ](#detailed-search-by-placeId)
   * [Snap to Road](#snap-to-road)
   * [Multi Stop Point](#multi-stop-point)
+  * [Match Polyline](#match-polyline)
 * [License](#license)
 * [Contact](#contact)
 
@@ -720,6 +721,41 @@ client.SnapToRoad(ctx, mapnests.SnapToRoadRequest{
           "lat": 23.798308134287165,
           "lon": 90.43522641639149
         }
+      }
+    ]
+  },
+  "message": "Success",
+  "status": true
+}
+```
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Match Polyline
+
+<a name="match-polyline"></a>
+
+> Matches an encoded polyline to the road network and returns the matched routes with distance, ETA and confidence. Pass the encoded polyline as is, the SDK base64 encodes it.
+
+**Example Input:**
+
+```go
+client.MatchPolyline(ctx, mapnests.MatchPolylineRequest{
+	Polyline: "encoded_polyline_string",
+	Mode:     mapnests.TravelModeCar,
+})
+```
+
+**Example Output:**
+
+```json
+{
+  "data": {
+    "matchings": [
+      {
+        "polyline": "encoded_polyline_string",
+        "distanceInMetres": 3508.8,
+        "etaInSeconds": 288.9,
+        "confidence": 0.98112397
       }
     ]
   },
