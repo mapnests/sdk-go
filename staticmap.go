@@ -12,24 +12,43 @@ import (
 const (
 	defaultPolylinePrecision = 6
 	earthRadiusMeters        = 6371008.8
-	RDPToleranceMeters       = 1.0
+	RDPToleranceMeters       = 2.0
+)
+
+type RideType string
+
+const (
+	RideTypeInnerCity = RideType("inner_city") // default
+	RideTypeInterCity = RideType("inter_city")
 )
 
 var (
-	ErrEmptyPolyline    = errors.New("polyline is required")
-	ErrInvalidPolyline  = errors.New("invalid polyline encoding")
-	ErrInvalidPrecision = errors.New("only precision 5 or 6 is allowed")
+	ErrEmptyPolyline     = errors.New("polyline is required")
+	ErrInvalidPolyline   = errors.New("invalid polyline encoding")
+	ErrInvalidPrecision  = errors.New("only precision 5 or 6 is allowed")
+	ErrNoMatchedPolyline = errors.New("route match returned no polyline")
+	ErrInvalidRideType   = errors.New(`ride type must be either "inner_city" or "inter_city"`)
 )
 
 type StaticMapRequest struct {
-	Polyline  string       `json:"polyline"`
-	Precision string       `json:"precision"`
-	Markers   []Coordinate `json:"markers"`
+	Polyline  string
+	Precision string
+	Mode      Mode
+	RideType  RideType
+	Markers   []Coordinate
 }
 
 type StaticMapResponse struct {
-	ImageBase64    string
-	DistanceMeters float64
+	ImageBase64            string
+	PolylineDistanceMeters float64
+	Matchings              []PolylineMatching
+}
+
+// staticMapBody is the request body of the static map API.
+type staticMapBody struct {
+	Polyline  string       `json:"polyline"`
+	Precision string       `json:"precision"`
+	Markers   []Coordinate `json:"markers"`
 }
 
 func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*StaticMapResponse, error) {
@@ -42,6 +61,12 @@ func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*Stat
 		}
 	}
 
+	switch request.RideType {
+	case "", RideTypeInnerCity, RideTypeInterCity:
+	default:
+		return nil, fmt.Errorf("%w: got %q", ErrInvalidRideType, request.RideType)
+	}
+
 	precision := defaultPolylinePrecision
 	if request.Precision != "" {
 		p, err := strconv.Atoi(request.Precision)
@@ -51,31 +76,77 @@ func (s *client) StaticMap(ctx context.Context, request StaticMapRequest) (*Stat
 		precision = p
 	}
 
-	points, err := DecodePolyline(request.Polyline, precision)
+	rawPoints, err := DecodePolyline(request.Polyline, precision)
 	if err != nil {
 		return nil, err
 	}
-	distance := pointsDistance(points)
-	if precision == defaultPolylinePrecision {
-		precision = 5
-		points = roundPoints(points, precision)
+	// A wrong precision scales every coordinate by 10, which puts it out of bounds.
+	for i, p := range rawPoints {
+		if err := ValidateLatLon(p.Lat, p.Lon); err != nil {
+			return nil, fmt.Errorf("polyline point %d (decoded with precision %d, check Precision): %w", i, precision, err)
+		}
 	}
-	request.Precision = strconv.Itoa(precision)
+	rawDistance := pointsDistance(rawPoints)
+
+	// Inter city draws the raw polyline; inner city draws the road matched one.
+	points := rawPoints
+	var matchings []PolylineMatching
+	if request.RideType != RideTypeInterCity {
+		match, err := s.MatchPolyline(ctx, MatchPolylineRequest{Polyline: request.Polyline, Mode: request.Mode})
+		if err != nil {
+			return nil, err
+		}
+		if points, err = matchedPoints(match); err != nil {
+			return nil, err
+		}
+		matchings = match.Data.Matchings
+	}
+
+	// The static map API is given precision 5.
+	precision = 5
+	points = roundPoints(points, precision)
 
 	// The API expects the simplified polyline base64-encoded.
-	request.Polyline = base64.StdEncoding.EncodeToString(encodePolyline(simplifyPolyline(points, RDPToleranceMeters), precision))
-
-	image, err := s.request("staticMap", request)
+	image, err := s.request("staticMap", staticMapBody{
+		Polyline:  base64.StdEncoding.EncodeToString(encodePolyline(simplifyPolyline(points, RDPToleranceMeters), precision)),
+		Precision: strconv.Itoa(precision),
+		Markers:   request.Markers,
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &StaticMapResponse{
-		ImageBase64:    base64.StdEncoding.EncodeToString(image),
-		DistanceMeters: distance,
+		ImageBase64:            base64.StdEncoding.EncodeToString(image),
+		PolylineDistanceMeters: rawDistance,
+		Matchings:              matchings,
 	}, nil
 }
 
+// matchedPoints decodes all matchings into one path, in order. The match API
+// returns precision 6 polylines.
+func matchedPoints(match *MatchPolylineResponse) ([]Coordinate, error) {
+	var points []Coordinate
+	for _, m := range match.Data.Matchings {
+		decoded, err := DecodePolyline(m.Polyline, defaultPolylinePrecision)
+		if err != nil {
+			return nil, fmt.Errorf("matched polyline: %w", err)
+		}
+		for _, p := range decoded {
+			if err := ValidateLatLon(p.Lat, p.Lon); err != nil {
+				return nil, fmt.Errorf("matched polyline: %w", err)
+			}
+		}
+		points = append(points, decoded...)
+	}
+	if len(points) == 0 {
+		return nil, fmt.Errorf("%w: %q", ErrNoMatchedPolyline, match.Message)
+	}
+	return points, nil
+}
+
+// PolylineDistance returns the length of an encoded polyline in meters.
+// precision must match the one used to encode it, otherwise the result is wrong.
 func PolylineDistance(polyline string, precision int) (float64, error) {
 	points, err := DecodePolyline(polyline, precision)
 	if err != nil {
